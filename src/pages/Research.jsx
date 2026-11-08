@@ -1,9 +1,9 @@
 // src/pages/Research.jsx
-// Research — ledger style: tab list on the left, animated detail on the right. No stacked colour cards.
-import { useState } from "react";
+// Research — ledger style: tab list on the left, interactive spotlight detail on the right.
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useInView } from "framer-motion";
-import { useEffect, useRef } from "react";
 import DecryptedText from "../components/DecryptedText";
+import SpotlightCard from "../components/SpotlightCard";
 
 const papers = [
   {
@@ -82,7 +82,7 @@ export default function Research() {
   return (
     <section id="research" className="section" aria-label="Papers and writing">
       <div className="kicker" data-reveal>
-        <span>PAPERS &amp; WRITING</span>
+        <span><em>04</em> PAPERS &amp; WRITING</span>
         <span className="k-right">CLAIMS, CHECKED</span>
       </div>
 
@@ -104,14 +104,14 @@ export default function Research() {
                 role="tab" aria-selected={isActiveTab}
                 onClick={() => setActive(i)}
                 style={{
-                  width: "100%", display: "block", textAlign: "left", padding: "22px 16px 22px 4px",
+                  width: "100%", display: "block", textAlign: "left", padding: "22px 16px 22px 14px",
                   borderBottom: "1px solid var(--line)", background: isActiveTab ? "rgba(0,229,255,0.05)" : "transparent",
                   borderLeft: isActiveTab ? "3px solid var(--accent)" : "3px solid transparent",
                   cursor: "pointer", color: "#fff", transition: "background .3s, border-color .3s",
                 }}
               >
                 <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                  <span className="index-num">{p.field}</span>
+                  <span className="index-num"><strong>0{p.id}</strong> · {p.field}</span>
                   <span style={{ color: isActiveTab ? "var(--accent)" : "var(--muted)", fontSize: 16 }}>{isActiveTab ? "●" : "○"}</span>
                 </span>
                 <span className="display-title" style={{ display: "block", fontSize: "clamp(24px,2.6vw,36px)", lineHeight: 1.08, marginTop: 12, color: isActiveTab ? "#fff" : "rgba(255,255,255,0.72)" }}>{p.title}</span>
@@ -124,16 +124,22 @@ export default function Research() {
         {/* Detail */}
         <div style={{ position: "sticky", top: 104 }}>
           <AnimatePresence mode="wait">
-            <motion.div
+            <SpotlightCard
+              as="div"
               key={paper.id}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.45, ease: [0.22, 0.8, 0.3, 1] }}
-              style={{ border: "1px solid var(--line)", padding: "clamp(24px,3.5vw,42px)", background: "rgba(255,255,255,0.014)", position: "relative", overflow: "hidden" }}
+              spotlightColor="rgba(0, 229, 255, 0.12)"
+              style={{
+                border: "1px solid rgba(0,229,255,0.28)",
+                padding: "clamp(24px,3.5vw,42px)",
+                background: "rgba(255,255,255,0.014)",
+              }}
             >
-              <div aria-hidden="true" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: "linear-gradient(90deg, rgba(0,229,255,0.6), transparent)" }} />
-              <p className="index-num">{paper.field}</p>
+              <div aria-hidden="true" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: "linear-gradient(90deg, rgba(0,229,255,0.7), transparent)" }} />
+              <p className="index-num"><strong>THREAD 0{paper.id}</strong> · {paper.field}</p>
               <p style={{ fontFamily: "var(--mono)", fontSize: 12, lineHeight: 1.7, color: "var(--accent)", marginTop: 20 }}>{paper.paperTitle}</p>
               <p style={{ fontSize: 15, lineHeight: 1.78, color: "#c4d3df", marginTop: 16 }}>{paper.summary}</p>
 
@@ -159,7 +165,7 @@ export default function Research() {
                   <button key={p.id} onClick={() => setActive(i)} aria-label={`Go to paper ${p.id}`} style={{ flex: 1, height: 3, border: "none", background: i === active ? "var(--accent)" : "rgba(255,255,255,0.14)", cursor: "pointer", transition: "background .3s" }} />
                 ))}
               </div>
-            </motion.div>
+            </SpotlightCard>
           </AnimatePresence>
         </div>
       </div>

@@ -1,14 +1,29 @@
 // src/components/Footer.jsx
-// Footer — completely reworked: 2-col grid, icon buttons, no copy-rows, no "BUILT WITH INTENT".
+// Footer — 3-col editorial grid, magnetic icon buttons, copy-email pill, and Lenis smooth back-to-top.
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { FaGithub, FaLinkedin, FaFacebook } from "react-icons/fa";
 import { profile } from "../data/profile";
+import Magnetic from "./Magnetic";
 
 export default function Footer() {
   const [copied, setCopied] = useState(false);
   const copyEmail = async () => {
-    try { await navigator.clipboard.writeText(profile.links.email); setCopied(true); setTimeout(() => setCopied(false), 2200); } catch { /* noop */ }
+    try {
+      await navigator.clipboard.writeText(profile.links.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      /* noop */
+    }
+  };
+
+  const scrollToTop = () => {
+    if (window.scrollToSection) {
+      window.scrollToSection("top");
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const socials = [
@@ -31,17 +46,18 @@ export default function Footer() {
           </p>
           <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
             {socials.map((s, i) => (
-              <motion.a
-                key={i}
-                href={s.href}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={s.label}
-                whileHover={{ y: -3, color: "var(--accent)", borderColor: "rgba(0,229,255,0.5)" }}
-                style={{ width: 40, height: 40, borderRadius: "50%", border: "1px solid rgba(255,255,255,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#cbd5e1", fontSize: 16 }}
-              >
-                {s.icon}
-              </motion.a>
+              <Magnetic key={i} strength={0.3}>
+                <motion.a
+                  href={s.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={s.label}
+                  whileHover={{ y: -3, color: "var(--accent)", borderColor: "rgba(0,229,255,0.5)" }}
+                  style={{ width: 40, height: 40, borderRadius: "50%", border: "1px solid rgba(255,255,255,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#cbd5e1", fontSize: 16 }}
+                >
+                  {s.icon}
+                </motion.a>
+              </Magnetic>
             ))}
           </div>
         </div>
@@ -50,8 +66,9 @@ export default function Footer() {
         <div>
           <p className="index-num" style={{ marginBottom: 14 }}>SAY HI</p>
           <button
+            type="button"
             onClick={copyEmail}
-            style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", background: "rgba(0,229,255,0.06)", border: "1px solid rgba(0,229,255,0.25)", padding: "14px 16px", borderRadius: 12, cursor: "pointer", color: "#fff" }}
+            style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", background: "rgba(0,229,255,0.06)", border: "1px solid rgba(0,229,255,0.25)", padding: "14px 16px", borderRadius: 12, cursor: "pointer", color: "#fff", transition: "border-color .25s, background .25s" }}
           >
             <span style={{ minWidth: 0, flex: 1 }}>
               <span style={{ display: "block", fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.14em", color: "var(--muted)" }}>COPY MY EMAIL</span>
@@ -71,12 +88,15 @@ export default function Footer() {
         {/* Jump back */}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
           <p className="index-num" style={{ marginBottom: 14 }}>JUMP BACK</p>
-          <button
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            style={{ fontFamily: "var(--display)", fontSize: "clamp(22px,2.4vw,30px)", fontWeight: 700, letterSpacing: "-0.02em", color: "#fff", background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left", lineHeight: 1.2 }}
-          >
-            Back to the top <span style={{ color: "var(--accent)" }}>↑</span>
-          </button>
+          <Magnetic strength={0.2}>
+            <button
+              type="button"
+              onClick={scrollToTop}
+              style={{ fontFamily: "var(--display)", fontSize: "clamp(22px,2.4vw,30px)", fontWeight: 700, letterSpacing: "-0.02em", color: "#fff", background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left", lineHeight: 1.2 }}
+            >
+              Back to the top <span style={{ color: "var(--accent)" }}>↑</span>
+            </button>
+          </Magnetic>
           <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 12 }}>Thanks for landing here.</p>
         </div>
       </motion.div>

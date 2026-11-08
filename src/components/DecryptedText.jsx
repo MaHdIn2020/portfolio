@@ -76,7 +76,6 @@ export default function DecryptedText({
       }
     };
     rafRef.current = requestAnimationFrame(step);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealDirection, sequential, pick, loopDelay]);
 
   useEffect(() => {

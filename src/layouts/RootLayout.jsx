@@ -1,6 +1,6 @@
 // src/layouts/RootLayout.jsx
 // Lenis smooth scroll + GSAP ScrollTrigger + section reveals.
-// Preloader gates the initial animation.
+// Preloader gates the initial animation on first visit.
 import { useEffect, useRef, useState } from "react";
 import { Outlet } from "react-router";
 import Lenis from "lenis";
@@ -17,6 +17,10 @@ export default function RootLayout() {
   // Lock scroll until preloader finishes
   useEffect(() => {
     document.documentElement.style.overflow = entered ? "" : "hidden";
+    if (lenisRef.current) {
+      if (entered) lenisRef.current.start();
+      else lenisRef.current.stop();
+    }
     return () => { document.documentElement.style.overflow = ""; };
   }, [entered]);
 
@@ -44,16 +48,40 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     gsap.registerPlugin(ScrollTrigger);
-    const lenis = new Lenis({ duration: 1.05, smoothWheel: true, wheelMultiplier: 0.92 });
-    lenisRef.current = lenis;
-    const tick = (time) => lenis.raf(time * 1000);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
-    lenis.on("scroll", ScrollTrigger.update);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let lenis = null;
+    let tick = null;
+
+    if (!reduced) {
+      lenis = new Lenis({ duration: 1.05, smoothWheel: true, wheelMultiplier: 0.92 });
+      lenisRef.current = lenis;
+      window.__lenis = lenis;
+      tick = (time) => lenis.raf(time * 1000);
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+      lenis.on("scroll", ScrollTrigger.update);
+    }
+
+    window.scrollToSection = (target, offset = -72) => {
+      const el = typeof target === "string" ? document.getElementById(target.replace(/^#/, "")) : target;
+      if (!el && target !== 0 && target !== "top") return;
+      if (window.__lenis) {
+        if (target === 0 || target === "top") {
+          window.__lenis.scrollTo(0, { duration: 1.15 });
+        } else {
+          window.__lenis.scrollTo(el, { offset, duration: 1.1 });
+        }
+      } else if (target === 0 || target === "top") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (el) {
+        const y = el.getBoundingClientRect().top + window.scrollY + offset;
+        window.scrollTo({ top: y, behavior: "smooth" });
+      }
+    };
 
     const ctx = gsap.context(() => {
+      if (reduced) return;
       gsap.utils.toArray("[data-reveal]").forEach((el) => {
         gsap.fromTo(el, { y: 22, autoAlpha: 0 }, {
           y: 0, autoAlpha: 1, duration: 0.75, ease: "power3.out",
@@ -66,8 +94,9 @@ export default function RootLayout() {
     return () => {
       clearTimeout(refresh);
       ctx.revert();
-      gsap.ticker.remove(tick);
-      lenis.destroy();
+      if (tick) gsap.ticker.remove(tick);
+      if (lenis) lenis.destroy();
+      delete window.__lenis;
     };
   }, []);
 

@@ -1,10 +1,11 @@
 // src/components/Hero.jsx
 // Original hero — "Tanjip builds software that ships." + rotating focus line.
-// No reference copy. No "01 / 08" anywhere. Photo: clean — glow, corner ticks, soft glint, tilt.
+// Photo: clean glow, 4 corner ticks, soft glint, tilt, interactive walking robot along the top edge.
 import { useEffect, useRef, useState } from "react";
-import { motion, useMotionValue, useTransform, useSpring } from "framer-motion";
+import { motion, AnimatePresence, useMotionValue, useTransform, useSpring } from "framer-motion";
 import { FaGithub, FaLinkedin, FaFacebook } from "react-icons/fa";
 import { profile } from "../data/profile";
+import Magnetic from "./Magnetic";
 import {
   SiPython, SiJavascript, SiHtml5, SiCss3, SiReact, SiTailwindcss,
   SiNodedotjs, SiExpress, SiMongodb, SiScikitlearn, SiTensorflow, SiGit, SiGithub as SiGh, SiVercel,
@@ -35,7 +36,7 @@ function LogoMarquee() {
   }, []);
   const Group = ({ hidden }) => (
     <div style={{ display: "flex", alignItems: "center", gap: "clamp(28px,4vw,56px)", padding: "0 28px" }} aria-hidden={hidden || undefined}>
-      {marqueeIcons.map((Icon, i) => <Icon key={i} aria-hidden={hidden} style={{ fontSize: 26, color: "#9aa5b1", flexShrink: 0 }} />)}
+      {marqueeIcons.map((Icon, i) => <Icon key={i} aria-hidden={hidden} style={{ fontSize: 26, color: "#9aa5b1", flexShrink: 0, transition: "color .25s" }} />)}
     </div>
   );
   return (
@@ -49,8 +50,8 @@ function LogoMarquee() {
 
 const ease = [0.22, 0.61, 0.36, 1];
 
-/* Hero portrait — clean pros look: soft cyan glow, 4 cyan corner ticks, slow glint sweep, gentle mouse tilt.
-   No rings, no comet, no dashed borders. */
+/* Hero portrait — clean pros look: soft cyan glow, 4 cyan corner ticks, slow glint sweep, gentle mouse tilt,
+   and an interactive walking robot along the top edge. */
 function HeroPhoto({ reduced }) {
   const wrapRef = useRef(null);
   const mx = useMotionValue(0);
@@ -66,10 +67,13 @@ function HeroPhoto({ reduced }) {
   };
   const onLeave = () => { mx.set(0); my.set(0); };
 
-  // Walking robot — steps left→right along the top edge of the photo
-  const [walkX, setWalkX] = useState(-70);
+  // Walking robot — steps left→right along the full top edge of the photo, pauses & waves on hover
+  const [walkPct, setWalkPct] = useState(0.5);
   const [step, setStep] = useState(0);
   const [eyesClosed, setEyesClosed] = useState(false);
+  const [robotHovered, setRobotHovered] = useState(false);
+  const hoveredRef = useRef(false);
+  hoveredRef.current = robotHovered;
 
   useEffect(() => {
     if (reduced) return;
@@ -82,24 +86,32 @@ function HeroPhoto({ reduced }) {
       }, delay));
     };
     scheduleBlink();
-    const stepIv = setInterval(() => setStep((v) => v + 1), 150);
+    const stepIv = setInterval(() => {
+      if (!hoveredRef.current) setStep((v) => v + 1);
+    }, 150);
     return () => { timers.forEach(clearTimeout); clearInterval(stepIv); };
   }, [reduced]);
 
   const [opacity, setOpacity] = useState(1);
 
   useEffect(() => {
-    if (reduced) { setWalkX(40); return; }
+    if (reduced) { setWalkPct(0.5); return; }
     let raf = 0;
-    const start = performance.now();
-    const DUR = 3400;
+    let elapsed = 0;
+    let last = performance.now();
+    const DUR = 5200;
     let alive = true;
     const go = (now) => {
       if (!alive) return;
-      const t = ((now - start) % DUR) / DUR;
-      const edgeFade = t < 0.12 ? t / 0.12 : t > 0.88 ? (1 - t) / 0.12 : 1;
-      setWalkX(-70 + t * 118);
-      setOpacity(edgeFade);
+      const dt = now - last;
+      last = now;
+      if (!hoveredRef.current) {
+        elapsed = (elapsed + dt) % DUR;
+      }
+      const t = elapsed / DUR;
+      const edgeFade = t < 0.1 ? t / 0.1 : t > 0.9 ? (1 - t) / 0.1 : 1;
+      setWalkPct(t);
+      setOpacity(hoveredRef.current ? 1 : edgeFade);
       raf = requestAnimationFrame(go);
     };
     raf = requestAnimationFrame(go);
@@ -130,7 +142,7 @@ function HeroPhoto({ reduced }) {
         pointerEvents: "none",
       }} />
 
-      {/* outer rim — subtle hairline so it reads as a frame without a chase animation */}
+      {/* outer rim — subtle hairline */}
       <div aria-hidden="true" style={{
         position: "absolute", inset: -1, borderRadius: 18,
         border: "1px solid rgba(255,255,255,0.12)",
@@ -171,7 +183,7 @@ function HeroPhoto({ reduced }) {
         {/* soft cyan veil + bottom fade */}
         <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 1, background: "linear-gradient(180deg, rgba(0,229,255,0.04) 0%, transparent 40%, rgba(5,6,10,0.55) 100%)" }} />
 
-        {/* gentle glint sweep — slow, subtle */}
+        {/* gentle glint sweep */}
         <div
           aria-hidden="true"
           style={{
@@ -197,20 +209,54 @@ function HeroPhoto({ reduced }) {
       {/* ── Robot walking along the top edge ── */}
       <div
         aria-hidden="true"
+        onMouseEnter={() => setRobotHovered(true)}
+        onMouseLeave={() => setRobotHovered(false)}
         style={{
-          position: "absolute", top: -8, left: -10, zIndex: 5, pointerEvents: "none",
-          transform: `translateX(${walkX}px)`,
-          transition: reduced ? "none" : "none",
+          position: "absolute",
+          top: -54,
+          left: `calc(${(walkPct * 82 + 4).toFixed(2)}% - 32px)`,
+          zIndex: 6,
+          cursor: "pointer",
           opacity: reduced ? 1 : opacity,
           filter: "drop-shadow(0 8px 16px rgba(0,0,0,0.5))",
         }}
       >
+        <AnimatePresence>
+          {robotHovered && (
+            <motion.div
+              initial={{ opacity: 0, y: 6, scale: 0.92 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 4, scale: 0.92 }}
+              transition={{ duration: 0.18 }}
+              style={{
+                position: "absolute",
+                bottom: "100%",
+                left: "50%",
+                transform: "translateX(-50%)",
+                marginBottom: 4,
+                whiteSpace: "nowrap",
+                fontFamily: "var(--mono)",
+                fontSize: 9,
+                letterSpacing: "0.14em",
+                color: "#001318",
+                background: "var(--accent)",
+                fontWeight: 700,
+                padding: "4px 9px",
+                borderRadius: 999,
+                boxShadow: "0 6px 18px rgba(0,229,255,0.4)",
+              }}
+            >
+              HI! READY TO SHIP 👋
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <svg width="64" height="68" viewBox="0 0 64 68" fill="none" style={{ display: "block", overflow: "visible" }}>
           {/* antenna */}
           <line x1="32" y1="12" x2="32" y2="20" stroke="#9ab" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="32" cy="8" r="4" fill="#00e5ff" />
+          <circle cx="32" cy="8" r={robotHovered ? "5" : "4"} fill="#00e5ff" />
           {/* head */}
-          <rect x="10" y="18" width="44" height="28" rx="10" fill="#eef6f8" stroke="#b9cdd6" strokeWidth="1.5" />
+          <rect x="10" y="18" width="44" height="28" rx="10" fill="#eef6f8" stroke={robotHovered ? "#00e5ff" : "#b9cdd6"} strokeWidth="1.5" />
           {/* face screen */}
           <rect x="15" y="23" width="34" height="18" rx="7" fill="#0b1a1f" />
           {/* eyes */}
@@ -226,30 +272,28 @@ function HeroPhoto({ reduced }) {
             </>
           )}
           {/* smile */}
-          <path d="M27 37 Q32 40 37 37" stroke="#00e5ff" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          <path d={robotHovered ? "M25 36 Q32 42 39 36" : "M27 37 Q32 40 37 37"} stroke="#00e5ff" strokeWidth="1.8" strokeLinecap="round" fill="none" />
           {/* ears */}
           <rect x="5" y="28" width="6" height="11" rx="3" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="1" />
           <rect x="53" y="28" width="6" height="11" rx="3" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="1" />
           {/* body */}
           <rect x="14" y="48" width="36" height="12" rx="6" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="1.5" />
           {/* legs — stepping */}
-          <g style={{ transformOrigin: "24px 60px", transform: `rotate(${reduced ? 0 : step % 2 === 0 ? 38 : -38}deg)`, transition: "transform .14s ease-in-out" }}>
+          <g style={{ transformOrigin: "24px 60px", transform: `rotate(${reduced || robotHovered ? 0 : step % 2 === 0 ? 38 : -38}deg)`, transition: "transform .14s ease-in-out" }}>
             <line x1="24" y1="60" x2="24" y2="67" stroke="#cbd5e1" strokeWidth="4.5" strokeLinecap="round" />
           </g>
-          <g style={{ transformOrigin: "40px 60px", transform: `rotate(${reduced ? 0 : step % 2 === 0 ? -38 : 38}deg)`, transition: "transform .14s ease-in-out" }}>
+          <g style={{ transformOrigin: "40px 60px", transform: `rotate(${reduced || robotHovered ? 0 : step % 2 === 0 ? -38 : 38}deg)`, transition: "transform .14s ease-in-out" }}>
             <line x1="40" y1="60" x2="40" y2="67" stroke="#cbd5e1" strokeWidth="4.5" strokeLinecap="round" />
           </g>
-          {/* arms — swinging opposite to legs */}
-          <g style={{ transformOrigin: "14px 52px", transform: `rotate(${reduced ? 0 : step % 2 === 0 ? -30 : 30}deg)`, transition: "transform .14s ease-in-out" }}>
+          {/* arms — swinging opposite to legs, or waving on hover */}
+          <g style={{ transformOrigin: "14px 52px", transform: `rotate(${robotHovered ? 125 : reduced ? 0 : step % 2 === 0 ? -30 : 30}deg)`, transition: "transform .18s ease-in-out" }}>
             <line x1="14" y1="52" x2="10" y2="59" stroke="#cbd5e1" strokeWidth="4" strokeLinecap="round" />
           </g>
-          <g style={{ transformOrigin: "50px 52px", transform: `rotate(${reduced ? 0 : step % 2 === 0 ? 30 : -30}deg)`, transition: "transform .14s ease-in-out" }}>
+          <g style={{ transformOrigin: "50px 52px", transform: `rotate(${reduced || robotHovered ? 0 : step % 2 === 0 ? 30 : -30}deg)`, transition: "transform .14s ease-in-out" }}>
             <line x1="50" y1="52" x2="54" y2="59" stroke="#cbd5e1" strokeWidth="4" strokeLinecap="round" />
           </g>
-          {/* bob */}
-          <style>{`@keyframes walk-bob { 0%,100%{ transform: translateY(0) } 50%{ transform: translateY(-2.5px) } }`}</style>
         </svg>
-        {/* tiny step dust */}
+        {/* tiny step shadow */}
         <span style={{ position: "absolute", left: "50%", bottom: -2, transform: "translateX(-50%)", width: 30, height: 6, borderRadius: 999, background: "radial-gradient(ellipse, rgba(255,255,255,0.18), transparent 70%)", pointerEvents: "none" }} />
       </div>
     </motion.div>
@@ -273,6 +317,15 @@ export default function Hero() {
     { icon: <FaFacebook />, href: profile.links.facebook, label: "Facebook" },
   ];
 
+  const handleScrollToWork = (e) => {
+    e.preventDefault();
+    if (window.scrollToSection) {
+      window.scrollToSection("work", -72);
+    } else {
+      document.getElementById("work")?.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   return (
     <section id="home" aria-labelledby="hero-title" style={{ position: "relative", minHeight: "100svh", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "120px var(--gutter) 0", overflow: "hidden" }}>
       {/* Faint grid backdrop */}
@@ -287,7 +340,7 @@ export default function Hero() {
         <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2, duration: 0.6 }}>{profile.locationTag}</motion.span>
       </div>
 
-      <div style={{ position: "relative", zIndex: 2, display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(240px, 31vw)", gap: "clamp(24px,4vw,64px)", alignItems: "end", paddingBottom: 86 }} className="hero-grid">
+      <div style={{ position: "relative", zIndex: 2, display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(240px, 31vw)", gap: "clamp(28px,4vw,64px)", alignItems: "end", paddingBottom: 86, marginTop: 28 }} className="hero-grid">
         <motion.div initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.85, ease }}>
           {/* Eyebrow */}
           <p style={{ fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.16em", color: "var(--accent)", margin: 0 }}>
@@ -321,28 +374,34 @@ export default function Hero() {
 
           {/* CTAs */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8, duration: 0.7 }} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-            <a href="#work" className="btn-primary">View My Work ↗</a>
-            <a href={profile.links.resume} download className="btn-outline">Download Resume ↓</a>
+            <Magnetic strength={0.22}>
+              <a href="#work" onClick={handleScrollToWork} className="btn-primary">View My Work ↗</a>
+            </Magnetic>
+            <Magnetic strength={0.22}>
+              <a href={profile.links.resume} download className="btn-outline">Download Resume ↓</a>
+            </Magnetic>
             <span style={{ display: "inline-flex", gap: 10 }}>
               {socials.map((s, i) => (
-                <motion.a key={i} href={s.href} target="_blank" rel="noreferrer" aria-label={s.label} whileHover={{ y: -3, color: "var(--accent)", borderColor: "rgba(0,229,255,0.5)" }} style={{ width: 40, height: 40, borderRadius: "50%", border: "1px solid rgba(255,255,255,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#cbd5e1", fontSize: 16 }}>
-                  {s.icon}
-                </motion.a>
+                <Magnetic key={i} strength={0.3}>
+                  <motion.a href={s.href} target="_blank" rel="noreferrer" aria-label={s.label} whileHover={{ y: -3, color: "var(--accent)", borderColor: "rgba(0,229,255,0.5)" }} style={{ width: 40, height: 40, borderRadius: "50%", border: "1px solid rgba(255,255,255,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#cbd5e1", fontSize: 16 }}>
+                    {s.icon}
+                  </motion.a>
+                </Magnetic>
               ))}
             </span>
           </motion.div>
         </motion.div>
 
-        {/* Photo — clean: glow halo, 4 corner ticks, soft glint, tilt (no rings / no chase) */}
-        <HeroPhoto reduced={reduced} />
+        {/* Photo — responsive on both desktop and mobile */}
+        <HeroPhoto reduced={reduced.current} />
       </div>
 
       <LogoMarquee />
 
       <style>{`
         @media (max-width: 900px) {
-          .hero-grid { grid-template-columns: 1fr !important; align-items: start !important; padding-bottom: 76px !important; }
-          .hero-photo-wrap { display: none; }
+          .hero-grid { grid-template-columns: 1fr !important; align-items: start !important; padding-bottom: 92px !important; }
+          .hero-photo-wrap { max-width: 380px; width: 100%; height: 420px !important; margin: 28px auto 0; }
         }
       `}</style>
     </section>

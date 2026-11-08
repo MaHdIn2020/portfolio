@@ -1,10 +1,10 @@
 // src/pages/About.jsx
-// About — snapshot cards: 4 static cards, staggered reveal. No auto-advance, no tabs, no dots.
-// Original layout: title + stat row above, card grid below.
+// About — snapshot cards: 4 interactive spotlight cards, staggered reveal, and live stat counters.
 import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
 import { profile, aboutChapters } from "../data/profile";
 import DecryptedText from "../components/DecryptedText";
+import SpotlightCard from "../components/SpotlightCard";
 
 function StatCounter({ value, label }) {
   const ref = useRef(null);
@@ -34,10 +34,21 @@ function StatCounter({ value, label }) {
   }, [inView, value]);
 
   return (
-    <div ref={ref} style={{ border: "1px solid var(--line)", padding: "14px 18px", minWidth: 104, position: "relative", overflow: "hidden" }}>
-      <p className="display-title" style={{ fontSize: 28, margin: 0, color: "var(--accent)", fontVariantNumeric: "tabular-nums" }}>{display}</p>
-      <p style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.12em", color: "var(--muted)", marginTop: 4 }}>{label.toUpperCase()}</p>
-    </div>
+    <SpotlightCard
+      as="div"
+      whileHover={{ y: -3, borderColor: "rgba(0,229,255,0.45)" }}
+      style={{
+        border: "1px solid var(--line)",
+        background: "rgba(255,255,255,0.014)",
+        padding: "16px 20px",
+        minWidth: 118,
+      }}
+    >
+      <div ref={ref}>
+        <p className="display-title" style={{ fontSize: 30, margin: 0, color: "var(--accent)", fontVariantNumeric: "tabular-nums" }}>{display}</p>
+        <p style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.12em", color: "var(--muted)", marginTop: 6, marginBottom: 0 }}>{label.toUpperCase()}</p>
+      </div>
+    </SpotlightCard>
   );
 }
 
@@ -45,7 +56,8 @@ export default function About() {
   return (
     <section id="about" className="section" style={{ paddingTop: 72 }} aria-label="About">
       <div className="kicker" data-reveal>
-        <span>GOOD TO KNOW</span>
+        <span><em>01</em> GOOD TO KNOW</span>
+        <span className="k-right">ENGINEERING × PEDAGOGY</span>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "clamp(28px,4vw,68px)", marginTop: 44, alignItems: "start" }} className="about-grid">
@@ -71,7 +83,7 @@ export default function About() {
             {profile.bio}
           </motion.p>
 
-          <div style={{ display: "flex", gap: 10, marginTop: 28, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 12, marginTop: 28, flexWrap: "wrap" }}>
             {profile.stats.map((s, i) => <StatCounter key={i} value={s.value} label={s.label} />)}
           </div>
         </div>
@@ -79,7 +91,8 @@ export default function About() {
         {/* Right — snapshot cards */}
         <div style={{ display: "grid", gap: 14 }} role="list" aria-label="About snapshots">
           {aboutChapters.map((c, i) => (
-            <motion.article
+            <SpotlightCard
+              as="article"
               key={c.id}
               role="listitem"
               initial={{ opacity: 0, y: 22 }}
@@ -91,7 +104,6 @@ export default function About() {
                 border: "1px solid var(--line)",
                 background: "rgba(255,255,255,0.014)",
                 padding: "clamp(18px,2.4vw,26px)",
-                transition: "border-color .25s",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
@@ -100,7 +112,7 @@ export default function About() {
               </div>
               <h3 style={{ fontFamily: "var(--display)", fontWeight: 700, fontSize: "clamp(20px,2.2vw,26px)", letterSpacing: "-0.02em", lineHeight: 1.1, margin: "10px 0 8px" }}>{c.title}</h3>
               <p style={{ color: "#b9c1cc", fontSize: 14, lineHeight: 1.7, margin: 0 }}>{c.body}</p>
-            </motion.article>
+            </SpotlightCard>
           ))}
         </div>
       </div>

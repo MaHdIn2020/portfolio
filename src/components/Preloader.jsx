@@ -1,23 +1,40 @@
 // src/components/Preloader.jsx
 // Flow: thin top progress line + side-by-side quote card → site.
-// Distinct layout: split card, no centered giant %, no top mono header rows.
-// Welcome phrase sits inside the card above the fresh quote; 7s countdown below.
+// Remembers session in sessionStorage so subsequent refreshes in the same tab fast-track smoothly.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { generateQuote } from "../data/quoteGenerator";
 
-const QUOTE_SECONDS = 7;
+const QUOTE_SECONDS = 6;
+const SESSION_KEY = "tsm_portfolio_seen_v1";
 
 const TICK_WORDS = ["WARMING UP LINES…", "LOADING PIXELS…", "ALIGNING GRID…", "POURING COFFEE…", "ALMOST THERE…"];
 
 export default function Preloader({ onDone }) {
+  const seenBefore = useRef(
+    typeof window !== "undefined" && window.sessionStorage?.getItem(SESSION_KEY) === "1"
+  );
   const [phase, setPhase] = useState("loading"); // loading → welcomeQuote → done
   const [progress, setProgress] = useState(0);
   const [quote, setQuote] = useState(null);
   const [countdown, setCountdown] = useState(QUOTE_SECONDS);
   const startRef = useRef(performance.now());
-  const reduced = useRef(typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const reduced = useRef(
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
   const doneRef = useRef(false);
+
+  const finishAll = useCallback(() => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    try {
+      window.sessionStorage?.setItem(SESSION_KEY, "1");
+    } catch {
+      /* ignore storage errors */
+    }
+    setPhase("done");
+    onDone?.();
+  }, [onDone]);
 
   // Lock scroll while loading
   useEffect(() => {
@@ -25,10 +42,21 @@ export default function Preloader({ onDone }) {
     return () => { document.documentElement.style.overflow = ""; };
   }, []);
 
+  // Allow Escape or Enter key to skip preloader immediately
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+        finishAll();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [finishAll]);
+
   // Count 0 → 100
   useEffect(() => {
     const start = startRef.current;
-    const duration = reduced.current ? 300 : 1400;
+    const duration = reduced.current || seenBefore.current ? 380 : 1250;
     let raf = 0;
     let loaded = document.readyState === "complete";
     const onLoad = () => { loaded = true; };
@@ -43,6 +71,10 @@ export default function Preloader({ onDone }) {
       } else {
         const finish = () => {
           setProgress(100);
+          if (seenBefore.current || reduced.current) {
+            setTimeout(finishAll, 140);
+            return;
+          }
           setQuote(generateQuote());
           setCountdown(QUOTE_SECONDS);
           setPhase("welcomeQuote");
@@ -50,27 +82,16 @@ export default function Preloader({ onDone }) {
         if (loaded) finish();
         else {
           const iv = setInterval(() => { if (loaded) { clearInterval(iv); finish(); } }, 100);
-          setTimeout(() => { clearInterval(iv); finish(); }, 2500);
+          setTimeout(() => { clearInterval(iv); finish(); }, 2000);
         }
       }
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener("load", onLoad); };
-  }, [reduced]);
-
-  const finishAll = useCallback(() => {
-    if (doneRef.current) return;
-    doneRef.current = true;
-    setPhase("done");
-    onDone?.();
-  }, [onDone]);
+  }, [finishAll]);
 
   useEffect(() => {
     if (phase !== "welcomeQuote") return;
-    if (reduced.current) {
-      const t = setTimeout(finishAll, 1200);
-      return () => clearTimeout(t);
-    }
     const iv = setInterval(() => {
       setCountdown((c) => {
         if (c <= 1) {
@@ -82,7 +103,7 @@ export default function Preloader({ onDone }) {
       });
     }, 1000);
     return () => clearInterval(iv);
-  }, [phase, finishAll, reduced]);
+  }, [phase, finishAll]);
 
   if (phase === "done") return null;
   const pct = phase !== "loading" ? 100 : progress;
@@ -102,10 +123,10 @@ export default function Preloader({ onDone }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, scale: 0.985 }}
-            transition={{ duration: 0.45, ease: [0.22, 0.8, 0.3, 1] }}
+            transition={{ duration: 0.4, ease: [0.22, 0.8, 0.3, 1] }}
             style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "56px var(--gutter) 48px" }}
           >
-            {/* Brand — centred initials, no mono rows */}
+            {/* Brand — centred initials */}
             <div style={{ textAlign: "center" }}>
               <p className="display-title" style={{ fontSize: "clamp(44px, 6vw, 72px)", margin: 0, color: "#fff", letterSpacing: "-0.05em", lineHeight: 1 }}>
                 TSM
@@ -147,21 +168,24 @@ export default function Preloader({ onDone }) {
             initial={{ opacity: 0, y: 20, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.985 }}
-            transition={{ duration: 0.55, ease: [0.22, 0.8, 0.3, 1] }}
+            transition={{ duration: 0.5, ease: [0.22, 0.8, 0.3, 1] }}
             style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: "32px var(--gutter)" }}
           >
             <div style={{
               width: "min(620px, 100%)",
-              border: "1px solid rgba(255,255,255,0.14)",
-              background: "linear-gradient(160deg, rgba(0,229,255,0.07), rgba(255,255,255,0.015) 55%)",
+              border: "1px solid rgba(0,229,255,0.25)",
+              background: "linear-gradient(160deg, rgba(0,229,255,0.08), rgba(255,255,255,0.015) 55%)",
               borderRadius: 20,
               padding: "clamp(28px, 4vw, 44px)",
               textAlign: "left",
-              boxShadow: "0 24px 80px rgba(0,0,0,0.5)",
+              boxShadow: "0 24px 80px rgba(0,0,0,0.55)",
             }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ width: 30, height: 30, borderRadius: "50%", background: "var(--accent)", color: "#001318", display: "grid", placeItems: "center", fontWeight: 800, fontSize: 14, fontFamily: "var(--display)" }}>T</span>
-                <span style={{ fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.16em", color: "var(--muted)" }}>GREETINGS FROM TANJIP</span>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ width: 30, height: 30, borderRadius: "50%", background: "var(--accent)", color: "#001318", display: "grid", placeItems: "center", fontWeight: 800, fontSize: 14, fontFamily: "var(--display)" }}>T</span>
+                  <span style={{ fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.16em", color: "var(--muted)" }}>GREETINGS FROM TANJIP</span>
+                </div>
+                <span style={{ fontFamily: "var(--mono)", fontSize: 10, color: "var(--muted)", letterSpacing: "0.1em" }}>ESC TO SKIP</span>
               </div>
 
               <h2 className="display-title" style={{ fontSize: "clamp(34px, 5vw, 58px)", margin: "18px 0 0", color: "#fff", letterSpacing: "-0.04em", lineHeight: 0.95 }}>
@@ -192,7 +216,7 @@ export default function Preloader({ onDone }) {
                 <button
                   type="button"
                   onClick={finishAll}
-                  style={{ fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.14em", color: "var(--accent)", border: "1px solid rgba(0,229,255,0.4)", background: "none", padding: "9px 16px", borderRadius: 999, cursor: "pointer" }}
+                  style={{ fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.14em", color: "var(--accent)", border: "1px solid rgba(0,229,255,0.4)", background: "rgba(0,229,255,0.06)", padding: "9px 16px", borderRadius: 999, cursor: "pointer" }}
                 >
                   SKIP →
                 </button>
