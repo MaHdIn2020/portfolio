@@ -67,7 +67,7 @@ export default function About() {
             initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
             className="display-title" style={{ fontSize: "clamp(42px, 5.2vw, 74px)", margin: 0, lineHeight: 0.95 }}
           >
-            A {profile.firstName.toLowerCase()} who
+            An engineer who
             <br />
             <DecryptedText
               text="reads the data"
